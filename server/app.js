@@ -59,7 +59,7 @@ app.post('/api/token', async (req, res) => {
   res.json({ access_token: data.access_token });
 });
 
-const roundInfo = (places) => places.map((p, i) => ({ name: p.name, country: p.country, tier: TIER_LABELS[i], multiplier: MULTIPLIERS[i] }));
+const roundInfo = (places) => places.map((p, i) => ({ name: p.name, country: p.country, ...(p.region ? { region: p.region } : {}), tier: TIER_LABELS[i], multiplier: MULTIPLIERS[i] }));
 
 // ---------- Daily game ----------
 // Today's puzzle: place names only. Coordinates stay server-side until a guess is submitted.

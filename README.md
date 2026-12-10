@@ -21,9 +21,15 @@ Final score: 965
 
 Base score per round is 100 × e^(−km∕3000) (steeper than maptap.gg): 236 km ≈ 92, 639 km ≈ 81,
 1,500 km ≈ 61, 3,000 km ≈ 37. Rounds get harder and the base is multiplied: Easy ×1, Medium ×1.5,
-Hard ×2, Expert ×2.5, Extreme ×3, so a perfect day is 1000. Each of the ~380 places in
-`data/places.json` has a `difficulty` of 1–5; rounds draw from tiers 2, 3, 4, 5, 5 (`ROUND_TIERS`
-in `server/game.js`), so the world-famous capitals in tier 1 never appear.
+Hard ×2, Expert ×2.5, Extreme ×3, so a perfect day is 1000. Every place has a `difficulty` of
+1–5; rounds draw from tiers 2, 3, 4, 5, 5 (`ROUND_TIERS` in `server/game.js`), so the
+world-famous capitals in tier 1 never appear.
+
+**The place list is the whole world**: about 41,000 places, every city and town with 10,000+
+people (from [GeoNames](https://www.geonames.org/)) plus ~380 hand-picked cities and landmarks.
+Towns show their state or province in the prompt ("Springfield, Illinois, USA"), since names
+repeat. Tiers come from how widely known a place is, not just its size: Easy and Medium are big,
+well-known cities; Expert is regional cities; Extreme is any town on Earth.
 
 **45 seconds per round.** The clock starts when the prompt appears and is kept server-side, so
 reloading doesn't reset it. No tap in time scores 0 for that round (⏰ in the share line).
@@ -45,7 +51,8 @@ client/      Vite app (vanilla JS). three.js globe with bundled NASA Blue Marble
              country highlight/ring drawn from bundled Natural Earth data, SVG flags — nothing
              is fetched from outside Discord's sandbox.
 server/      Express: Discord OAuth token exchange, daily puzzle, guess scoring, leaderboard.
-data/        places.json (the pool of ~170 cities/landmarks) and scores.json (written at runtime).
+data/        places.json (hand-picked cities/landmarks), places-world.json (the world list, built by
+             scripts/build-world.js) and scores.json (written at runtime).
 ```
 
 Places are chosen deterministically from the date, so every server sees the same puzzle.
@@ -164,6 +171,10 @@ holder loses it (ties share it). Runs as a second Vercel cron (`0 14 * * 1`) hit
 
 ## Customising
 
+- **World list**: `node scripts/build-world.js <folder>` rebuilds `data/places-world.json` from a GeoNames
+  `cities5000` dump (minimum population, tier rules and filters are at the top of the script). Dailies
+  before `WORLD_FROM` in `server/game.js` keep using `data/places.json` alone, so old puzzles never change;
+  move that date forward whenever you rebuild.
 - **Places**: edit `data/places.json` (`name`, `country`, `lat`, `lon`, `difficulty` 1–5, optional `population`).
   `node scripts/tag-difficulty.js` and `node scripts/add-population.js` re-tag from the lists in those scripts.
 - **Quips**: `QUIPS` in `server/game.js`, bucketed by miss distance.
@@ -176,6 +187,7 @@ holder loses it (ties share it). Runs as a second Vercel cron (`0 14 * * 1`) hit
 ## Credits & license
 
 Inspired by [maptap.gg](https://maptap.gg/) — go play the original too.
+City and town data: [GeoNames](https://www.geonames.org/), licensed CC BY 4.0.
 Globe imagery: NASA Blue Marble (public domain), bundled in `client/public/textures/`.
 Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT), bundled in `client/public/flags/`
 (`client/src/flags.js` maps country names to codes). Country shapes: Natural Earth via

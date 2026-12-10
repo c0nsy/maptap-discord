@@ -25,6 +25,19 @@ const ISO = {
   Vanuatu: 'VU', Tonga: 'TO', Samoa: 'WS', 'Marshall Islands': 'MH', Palau: 'PW', 'Northern Mariana Islands': 'MP',
   'Cook Islands': 'CK', Guyana: 'GY', Suriname: 'SR', 'French Guiana': 'GF', Niger: 'NE', Chad: 'TD',
   'Sierra Leone': 'SL', Liberia: 'LR', Gabon: 'GA', 'Republic of the Congo': 'CG', Malawi: 'MW', Eritrea: 'ER',
+  // countries that only appear in the world list (data/places-world.json)
+  Andorra: 'AD', 'Antigua and Barbuda': 'AG', 'American Samoa': 'AS', Aruba: 'AW', 'Åland Islands': 'AX',
+  Barbados: 'BB', Bahrain: 'BH', Burundi: 'BI', Benin: 'BJ', Bermuda: 'BM', Brunei: 'BN',
+  'Caribbean Netherlands': 'BQ', Bahamas: 'BS', Belize: 'BZ', 'Central African Republic': 'CF', Cameroon: 'CM',
+  'Curaçao': 'CW', Dominica: 'DM', 'Western Sahara': 'EH', Micronesia: 'FM', Guernsey: 'GG', Gibraltar: 'GI',
+  Gambia: 'GM', Guinea: 'GN', Guadeloupe: 'GP', 'Equatorial Guinea': 'GQ', Guatemala: 'GT', Guam: 'GU',
+  'Guinea-Bissau': 'GW', 'Hong Kong': 'HK', Honduras: 'HN', 'Isle of Man': 'IM', Jersey: 'JE', Kiribati: 'KI',
+  Comoros: 'KM', 'Saint Kitts and Nevis': 'KN', 'Cayman Islands': 'KY', 'Saint Lucia': 'LC', Lesotho: 'LS',
+  Luxembourg: 'LU', Libya: 'LY', Monaco: 'MC', Montenegro: 'ME', Macau: 'MO', Martinique: 'MQ', Palestine: 'PS',
+  'Réunion': 'RE', Seychelles: 'SC', Slovakia: 'SK', 'South Sudan': 'SS', 'São Tomé and Príncipe': 'ST',
+  'El Salvador': 'SV', Eswatini: 'SZ', 'Turks and Caicos Islands': 'TC', Togo: 'TG',
+  'Trinidad and Tobago': 'TT', 'Saint Vincent and the Grenadines': 'VC', 'US Virgin Islands': 'VI',
+  Kosovo: 'XK', Mayotte: 'YT',
 };
 
 // Inline <img> of a bundled SVG flag (Windows has no flag emoji glyphs, so emoji would show as letters).

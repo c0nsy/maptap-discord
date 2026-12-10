@@ -285,8 +285,12 @@ async function showBoard() {
   closeSheets();
   $('board-sheet').classList.remove('hidden');
 }
-// "Toronto, Canada" – but just "Singapore" when city and country are the same.
-function placeLabel(p) { return p.name === p.country ? p.name : `${p.name}, ${p.country}`; }
+// "Toronto, Canada" – but just "Singapore" when city and country are the same. Places from the
+// world list also carry their state/province: "Springfield, Illinois, USA".
+function placeLabel(p) {
+  if (p.name === p.country) return p.name;
+  return p.region && p.region !== p.name ? `${p.name}, ${p.region}, ${p.country}` : `${p.name}, ${p.country}`;
+}
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 const reopenFinal = () => { closeSheets(); if (finishedView()) $('final-sheet').classList.remove('hidden'); };

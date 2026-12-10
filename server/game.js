@@ -1,10 +1,30 @@
 // Shared game logic: daily puzzle selection, distance and scoring.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Two pools. PLACES is the original hand-picked list; it still decides every daily puzzle dated
+// before WORLD_FROM, so past and in-progress days never change. WORLD is every city and town with
+// 10,000+ people (GeoNames, built by scripts/build-world.js) merged with the hand-picked list; it
+// decides dailies from WORLD_FROM on, and all practice games.
 export const PLACES = JSON.parse(readFileSync(path.join(__dirname, '../data/places.json'), 'utf8'));
+// rows: [name, region, country, lat, lon, population, difficulty]
+const WORLD_FILE = path.join(__dirname, '../data/places-world.json');
+export const WORLD = existsSync(WORLD_FILE)
+  ? JSON.parse(readFileSync(path.join(__dirname, '../data/places-world.json'), 'utf8')).map(([name, region, country, lat, lon, population, difficulty]) => ({
+    name, country, lat, lon, difficulty, ...(population ? { population } : {}), ...(region ? { region } : {}),
+  }))
+  : null;
+export const WORLD_FROM = '2026-12-12'; // first UTC date whose daily uses WORLD
+
+const byTier = (list) => { const m = new Map(); for (const p of list) { const t = p.difficulty ?? 3; if (!m.has(t)) m.set(t, []); m.get(t).push(p); } return m; };
+const POOLS = { old: { all: PLACES, tiers: byTier(PLACES) }, world: WORLD && { all: WORLD, tiers: byTier(WORLD) } };
+/** Which pool a seed draws from: a date key before WORLD_FROM → the original list; anything else → the world. */
+export function poolFor(seed) {
+  if (!POOLS.world) return POOLS.old;
+  return /^\d{4}-\d{2}-\d{2}$/.test(seed) && seed < WORLD_FROM ? POOLS.old : POOLS.world;
+}
 
 export const ROUNDS = 5;
 export const MAX_ROUND_SCORE = 100;
@@ -54,10 +74,11 @@ function hashString(s) {
 /** The 5 places for a given date key: one per difficulty tier, easiest first. */
 export function dailyPlaces(dateKey) {
   const rand = mulberry32(hashString('maptap:' + dateKey));
+  const { all, tiers } = poolFor(dateKey);
   const picked = [];
   for (const t of ROUND_TIERS) {
-    const tier = PLACES.filter((p) => (p.difficulty ?? 3) === t && !picked.includes(p));
-    const pool = tier.length ? tier : PLACES;
+    const tier = (tiers.get(t) || []).filter((p) => !picked.includes(p));
+    const pool = tier.length ? tier : all;
     picked.push(pool[Math.floor(rand() * pool.length)]);
   }
   return picked;
