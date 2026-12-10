@@ -28,7 +28,7 @@ world-famous capitals in tier 1 never appear.
 **The place list is the whole world**: about 41,000 places, every city and town with 10,000+
 people (from [GeoNames](https://www.geonames.org/)) plus ~380 hand-picked cities and landmarks.
 Towns show their state or province in the prompt ("Springfield, Illinois, USA"), since names
-repeat. Tiers come from how widely known a place is, not just its size: Easy and Medium are big,
+repeat. Tiers come from how widely known a place is, not just its size: Easy and Medium are large or
 well-known cities; Expert is regional cities; Extreme is any town on Earth.
 
 **45 seconds per round.** The clock starts when the prompt appears and is kept server-side, so

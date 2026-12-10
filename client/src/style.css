@@ -38,8 +38,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   text-shadow: 0 0 2px #000, 0 0 4px #000, 1px 1px 2px #000;
 }
 .globe-guess { color: #7ff0ff; font-size: 13px; }
-.globe-result { font-size: 14px; line-height: 1.45; }
-.rl-name { color: #fff; display: flex; align-items: center; gap: 6px; }
+.globe-result { font-size: 14px; line-height: 1.45; max-width: calc(100vw - 12px); }
+.rl-name { color: #fff; display: flex; align-items: flex-start; gap: 6px; white-space: normal; overflow-wrap: anywhere; }
+.rl-name .flag { flex: none; margin-top: 4px; }
 .rl-cyan { color: #7ff0ff; }
 .rl-green { color: #6dff6d; }
 .rl-quip { color: #ff9a3c; font-style: italic; margin-top: 4px; }

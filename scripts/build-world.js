@@ -110,13 +110,13 @@ towns = towns.filter((t) => !districts.includes(t));
 //      number of alternate names GeoNames holds, i.e. how many languages bother to name the place.
 //      Houston 62, Florence 85, Lipetsk 44, Český Krumlov 39, Arifwala (pop 850k) 3. ----
 // India, China and the ex-Soviet states get many extra names from their own languages and
-// scripts, so the same fame score means less there.
-const MANY_SCRIPTS = new Set(['IN', 'CN', 'RU', 'UA', 'BY', 'KZ']);
+// scripts, and US towns from bulk imports, so the same fame score means less there.
+const MANY_SCRIPTS = new Set(['IN', 'CN', 'RU', 'UA', 'BY', 'KZ', 'US']);
 function tier(t) {
   const capital = t.code === 'PPLC';
   const k = MANY_SCRIPTS.has(t.cc) ? 1.3 : 1;
   if ((t.fame >= 70 * k && t.pop >= 5e5) || (capital && t.fame >= 70)) return 2;
-  if ((t.fame >= 40 * k && t.pop >= 1e5) || t.fame >= 55 * k || (capital && t.pop >= 1e5)) return 3;
+  if ((t.fame >= 40 * k && t.pop >= 1e5) || (t.fame >= 55 * k && t.pop >= 5e4) || (capital && t.pop >= 1e5)) return 3;
   if (t.fame >= 20 || capital || (t.pop >= 3e5 && t.fame >= 8) || (t.code === 'PPLA' && t.pop >= 1e5)) return 4;
   return 5;
 }
