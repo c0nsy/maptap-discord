@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
+import { MAPTAP_COMMAND, SUBCOMMANDS, createCommandSync } from './commands.js';
 import { weekOf, lastFullWeek, weeklyStandings, formatWeeklyBoard } from './weekly.js';
 import {
   ROUNDS, MULTIPLIERS, TIER_LABELS, MAX_TOTAL, ROUND_SECONDS, todayKey, shiftDate, puzzleNumber, dailyPlaces,
@@ -320,15 +321,6 @@ app.get('/api/cron/weekly', async (req, res) => {
 // Discord POSTs interactions here (the app's Interactions Endpoint URL). Every request is signed
 // with the app's Ed25519 key; the key is read from DISCORD_PUBLIC_KEY or fetched once with the bot
 // token. Silenced players are left out of the daily streak reminder for that server.
-const SILENCE_COMMAND = {
-  name: 'maptap', type: 1, description: 'MapTap leaderboard and reminder settings', contexts: [0], integration_types: [0],
-  options: [
-    { type: 1, name: 'weekly', description: 'Show this week\'s leaderboard for this server' },
-    { type: 1, name: 'silence', description: 'Stop the daily streak reminder from pinging you' },
-    { type: 1, name: 'unsilence', description: 'Get daily streak reminder pings again' },
-  ],
-};
-
 let verifyKeyPromise;
 function verifyKey() {
   verifyKeyPromise ??= (async () => {
@@ -357,7 +349,7 @@ app.post('/api/interactions', async (req, res) => {
   const reply = (content) => res.json({ type: 4, data: { content, flags: 64 } }); // ephemeral
   const sub = i.data?.options?.[0]?.name;
   const userId = i.member?.user?.id || i.user?.id;
-  if (i.data?.name !== SILENCE_COMMAND.name || !['weekly', 'silence', 'unsilence'].includes(sub)) return reply('Unknown command.');
+  if (i.data?.name !== MAPTAP_COMMAND.name || !SUBCOMMANDS.includes(sub)) return reply('Unknown command.');
   if (!i.guild_id || !userId) return reply('Use this in a server.');
   if (sub === 'weekly') { // posted in the channel for everyone; names are plain text, so nobody is pinged
     const { week, played, board } = await currentWeekBoard(i.guild_id);
@@ -371,30 +363,19 @@ app.post('/api/interactions', async (req, res) => {
     : '🔔 You\'re back on the daily streak reminder. Use `/maptap silence` to mute it again.');
 });
 
-// Idempotent setup, run from the crons: points the app's Interactions Endpoint URL at this
-// deployment and registers the command. Never fails the cron.
-async function ensureCommands(req) {
-  try {
-    const env = envTrimmed();
-    const host = env.PUBLIC_HOST || env.VERCEL_PROJECT_PRODUCTION_URL || req.headers.host;
-    const url = `https://${host}/api/interactions`;
-    const me = await discordBot('GET', '/applications/@me');
-    if (me.interactions_endpoint_url !== url) {
-      await discordBot('PATCH', '/applications/@me', { interactions_endpoint_url: url });
-      console.log('[commands] interactions endpoint set to', url);
-    }
-    const existing = (await discordBot('GET', `/applications/${me.id}/commands`)).find((c) => c.type === 1 && c.name === SILENCE_COMMAND.name);
-    const same = existing && SILENCE_COMMAND.options.every((o) => existing.options?.some((e) => e.name === o.name && e.description === o.description));
-    if (!same) {
-      await discordBot('POST', `/applications/${me.id}/commands`, SILENCE_COMMAND);
-      console.log('[commands] registered /maptap silence and /maptap unsilence');
-    }
-    return { ok: true };
-  } catch (e) {
-    console.log('[commands] setup failed:', e.message);
-    return { ok: false, error: e.message };
-  }
-}
+// Command setup. The crons compare with Discord on every run (which also repairs a command deleted
+// by hand). GET /api/commands is public, so it only talks to Discord when this deployment's
+// definition is new: open it once after a deploy that changes the commands.
+const commandSync = createCommandSync({ store, discord: discordBot });
+const publicHost = (req) => { const env = envTrimmed(); return env.PUBLIC_HOST || env.VERCEL_PROJECT_PRODUCTION_URL || req?.headers.host; };
+const ensureCommands = (req) => commandSync.ensure(publicHost(req));
+
+app.get('/api/commands', async (_req, res) => {
+  const host = publicHost(); // never the request's Host header on a public route
+  if (!envTrimmed().DISCORD_BOT_TOKEN || !host) return res.json({ ok: false, error: 'Bot token or public host not configured.' });
+  const result = await commandSync.syncIfChanged(host);
+  res.status(result.ok ? 200 : 503).json({ ...result, commands: SUBCOMMANDS.map((c) => `/maptap ${c}`) });
+});
 
 // ---------- Static client (production on a normal Node host; Vercel serves client/dist itself) ----------
 if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {

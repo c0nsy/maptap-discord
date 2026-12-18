@@ -129,7 +129,8 @@ Upstash Redis database instead of the file (`server/store.js` switches automatic
    `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`). Redeploy.
 4. Use the project's `*.vercel.app` domain as the Discord root URL mapping.
 
-`GET /api/health` reports which store is active (`redis` or `file`).
+`GET /api/health` reports which store is active (`redis` or `file`). `GET /api/commands` registers
+the slash commands with Discord if this deployment changed them, and lists them.
 
 ### Railway / Render / a VPS
 
