@@ -50,3 +50,26 @@ test('weeklyStandings: keeps the latest username and avatar', () => {
 test('weeklyStandings: nobody played', () => {
   assert.deepEqual(weeklyStandings([{}, {}]), []);
 });
+
+test('formatWeeklyBoard: medals, totals, days and the week header', async () => {
+  const { formatWeeklyBoard } = await import('../server/weekly.js');
+  const text = formatWeeklyBoard(weekOf('2026-12-18'), [
+    { username: 'Ann', total: 3987, days: 5 }, { username: 'Bob', total: 900, days: 1 },
+    { username: 'Cy', total: 800, days: 1 }, { username: 'Di', total: 700, days: 1 },
+  ], 5);
+  assert.deepEqual(text.split('\n'), [
+    '🏆 **MapTap this week** (Dec 14 – Dec 20, day 5 of 7)',
+    '🥇 Ann — **3,987** (5 days)', '🥈 Bob — **900** (1 day)', '🥉 Cy — **800** (1 day)', '4. Di — **700** (1 day)',
+  ]);
+});
+
+test('formatWeeklyBoard: empty week, long boards and hostile usernames', async () => {
+  const { formatWeeklyBoard } = await import('../server/weekly.js');
+  const week = weekOf('2026-12-18');
+  assert.match(formatWeeklyBoard(week, [], 1), /Nobody has finished a puzzle this week yet/);
+  const many = Array.from({ length: 13 }, (_, i) => ({ username: 'p' + i, total: 100 - i, days: 1 }));
+  const lines = formatWeeklyBoard(week, many, 7).split('\n');
+  assert.equal(lines.length, 12);
+  assert.equal(lines.at(-1), '…and 3 more');
+  assert.match(formatWeeklyBoard(week, [{ username: '@everyone **x**', total: 1, days: 1 }], 1), /\\@everyone \\\*\\\*x\\\*\\\*/);
+});

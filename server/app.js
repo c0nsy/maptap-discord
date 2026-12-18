@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
-import { weekOf, lastFullWeek, weeklyStandings } from './weekly.js';
+import { weekOf, lastFullWeek, weeklyStandings, formatWeeklyBoard } from './weekly.js';
 import {
   ROUNDS, MULTIPLIERS, TIER_LABELS, MAX_TOTAL, ROUND_SECONDS, todayKey, shiftDate, puzzleNumber, dailyPlaces,
   distanceKm, scoreForDistance, medalForScore, quipFor,
@@ -176,12 +176,14 @@ app.get('/api/leaderboard', async (req, res) => {
 });
 
 // Per-server leaderboard for the current Monday–Sunday week (UTC): finished daily totals summed.
-app.get('/api/leaderboard/weekly', async (req, res) => {
+async function currentWeekBoard(guildId) {
   const today = todayKey();
-  const guildId = req.query.guildId || 'solo';
   const week = weekOf(today);
   const played = week.days.filter((d) => d <= today);
-  const board = weeklyStandings(await Promise.all(played.map((d) => store.getGuild(d, guildId))));
+  return { week, played, board: weeklyStandings(await Promise.all(played.map((d) => store.getGuild(d, guildId)))) };
+}
+app.get('/api/leaderboard/weekly', async (req, res) => {
+  const { week, played, board } = await currentWeekBoard(req.query.guildId || 'solo');
   res.json({ start: week.start, end: week.end, daysSoFar: played.length, maxTotal: MAX_TOTAL * 7, board });
 });
 
@@ -314,13 +316,14 @@ app.get('/api/cron/weekly', async (req, res) => {
   }
 });
 
-// ---------- Slash commands: /maptap silence · /maptap unsilence ----------
+// ---------- Slash commands: /maptap weekly · /maptap silence · /maptap unsilence ----------
 // Discord POSTs interactions here (the app's Interactions Endpoint URL). Every request is signed
 // with the app's Ed25519 key; the key is read from DISCORD_PUBLIC_KEY or fetched once with the bot
 // token. Silenced players are left out of the daily streak reminder for that server.
 const SILENCE_COMMAND = {
-  name: 'maptap', type: 1, description: 'MapTap reminder settings', contexts: [0], integration_types: [0],
+  name: 'maptap', type: 1, description: 'MapTap leaderboard and reminder settings', contexts: [0], integration_types: [0],
   options: [
+    { type: 1, name: 'weekly', description: 'Show this week\'s leaderboard for this server' },
     { type: 1, name: 'silence', description: 'Stop the daily streak reminder from pinging you' },
     { type: 1, name: 'unsilence', description: 'Get daily streak reminder pings again' },
   ],
@@ -354,8 +357,12 @@ app.post('/api/interactions', async (req, res) => {
   const reply = (content) => res.json({ type: 4, data: { content, flags: 64 } }); // ephemeral
   const sub = i.data?.options?.[0]?.name;
   const userId = i.member?.user?.id || i.user?.id;
-  if (i.data?.name !== SILENCE_COMMAND.name || !['silence', 'unsilence'].includes(sub)) return reply('Unknown command.');
+  if (i.data?.name !== SILENCE_COMMAND.name || !['weekly', 'silence', 'unsilence'].includes(sub)) return reply('Unknown command.');
   if (!i.guild_id || !userId) return reply('Use this in a server.');
+  if (sub === 'weekly') { // posted in the channel for everyone; names are plain text, so nobody is pinged
+    const { week, played, board } = await currentWeekBoard(i.guild_id);
+    return res.json({ type: 4, data: { content: formatWeeklyBoard(week, board, played.length), allowed_mentions: { parse: [] } } });
+  }
   const users = new Set(((await store.getMeta(i.guild_id, 'silenced')) || {}).users || []);
   if (sub === 'silence') users.add(userId); else users.delete(userId);
   await store.setMeta(i.guild_id, 'silenced', { users: [...users] });

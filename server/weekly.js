@@ -34,3 +34,17 @@ export function weeklyStandings(dayRecords) {
   }
   return [...totals.values()].sort((a, b) => b.total - a.total || b.days - a.days);
 }
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+const shortDate = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const plain = (name) => String(name).replace(/[\\*_~`|>@#]/g, '\\$&'); // usernames must not format or mention
+
+/** The `/maptap weekly` chat message: top 10 of `board` (from weeklyStandings) for `week`. */
+export function formatWeeklyBoard(week, board, daysSoFar) {
+  const head = `🏆 **MapTap this week** (${shortDate(week.start)} – ${shortDate(week.end)}, day ${daysSoFar} of 7)`;
+  if (!board.length) return `${head}\nNobody has finished a puzzle this week yet. Play with \`/maptap\`.`;
+  const rows = board.slice(0, 10).map((p, i) =>
+    `${MEDALS[i] || `${i + 1}.`} ${plain(p.username)} — **${p.total.toLocaleString('en-US')}** (${p.days} day${p.days === 1 ? '' : 's'})`);
+  const more = board.length > 10 ? [`…and ${board.length - 10} more`] : [];
+  return [head, ...rows, ...more].join('\n');
+}
