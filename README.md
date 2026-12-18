@@ -44,6 +44,9 @@ One daily attempt per player: it is saved server-side and cannot be replayed or 
 finishing, **Play again (practice)** starts an unranked game with fresh random places that never
 touches the daily score or leaderboard.
 
+The leaderboard has two tabs: **Today**, and **This week**, which adds up each player's finished
+daily totals from Monday to Sunday (UTC) and resets every Monday.
+
 ## Layout
 
 ```
@@ -83,6 +86,7 @@ servers: the leaderboard is per server automatically. Steps 1–3 below take abo
 cp .env.example .env     # fill in VITE_DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET
 npm install
 npm run dev              # client on :5173 (proxies /api), server on :3001
+npm test                 # unit tests (node:test)
 ```
 
 Open http://localhost:5173 in a normal browser to play as a fake dev user

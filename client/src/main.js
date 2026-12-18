@@ -270,18 +270,43 @@ $('btn-share').onclick = async () => {
 function closeSheets() { document.querySelectorAll('.sheet').forEach((s) => s.classList.add('hidden')); }
 function finishedView() { return results.length === ROUNDS && results.every(Boolean) && phase === 'idle'; }
 
-async function showBoard() {
-  const { board, maxTotal } = await api(`/leaderboard?guildId=${encodeURIComponent(auth.guildId)}`);
-  const me = auth.user?.id;
-  $('board').innerHTML = board.length ? board.map((p, i) => `
-    <div class="board-row ${p.userId === me ? 'me' : ''}">
+const boardRow = (p, i, detail, title) => `
+    <div class="board-row ${p.userId === auth.user?.id ? 'me' : ''}">
       <span class="rank">${i + 1}</span>
       ${p.avatar ? `<img src="${p.avatar}" alt="">` : '<span class="avatar-fallback"></span>'}
       <span class="name">${escapeHtml(p.username)}</span>
-      <span class="emojis">${p.emojis}${p.finished ? '' : ' …'}</span>
-      <span class="total" title="out of ${maxTotal}">${p.total.toLocaleString()}</span>
-    </div>`).join('')
-    : '<div class="board-empty">Nobody has played today yet. Be the first!</div>';
+      ${detail}
+      <span class="total" title="${title}">${p.total.toLocaleString()}</span>
+    </div>`;
+const shortDate = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+const BOARDS = {
+  daily: async () => {
+    const { board, maxTotal } = await api(`/leaderboard?guildId=${encodeURIComponent(auth.guildId)}`);
+    return {
+      note: 'Today\'s puzzle.',
+      empty: 'Nobody has played today yet. Be the first!',
+      rows: board.map((p, i) => boardRow(p, i, `<span class="emojis">${p.emojis}${p.finished ? '' : ' …'}</span>`, `out of ${maxTotal}`)),
+    };
+  },
+  weekly: async () => {
+    const w = await api(`/leaderboard/weekly?guildId=${encodeURIComponent(auth.guildId)}`);
+    return {
+      note: `${shortDate(w.start)} – ${shortDate(w.end)} · finished days added up · resets Monday (UTC)`,
+      empty: 'Nobody has finished a puzzle this week yet.',
+      rows: w.board.map((p, i) => boardRow(p, i, `<span class="days">${p.days}/${w.daysSoFar} days</span>`, `${p.days} day${p.days === 1 ? '' : 's'} played`)),
+    };
+  },
+};
+
+async function showBoard(which = 'daily') {
+  const view = await BOARDS[which]();
+  for (const k of Object.keys(BOARDS)) {
+    $('tab-' + k).classList.toggle('active', k === which);
+    $('tab-' + k).setAttribute('aria-selected', String(k === which));
+  }
+  $('board-note').textContent = view.note;
+  $('board').innerHTML = view.rows.length ? view.rows.join('') : `<div class="board-empty">${view.empty}</div>`;
   closeSheets();
   $('board-sheet').classList.remove('hidden');
 }
@@ -296,11 +321,13 @@ function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&a
 const reopenFinal = () => { closeSheets(); if (finishedView()) $('final-sheet').classList.remove('hidden'); };
 $('btn-menu').onclick = () => { closeSheets(); $('menu-sheet').classList.remove('hidden'); };
 $('btn-menu-close').onclick = reopenFinal;
-$('menu-board').onclick = showBoard;
+$('menu-board').onclick = () => showBoard();
+$('tab-daily').onclick = () => showBoard('daily');
+$('tab-weekly').onclick = () => showBoard('weekly');
 $('menu-practice').onclick = startPractice;
 $('btn-practice').onclick = startPractice;
 $('menu-daily').onclick = () => { closeSheets(); loadDaily(); };
-$('btn-final-board').onclick = showBoard;
+$('btn-final-board').onclick = () => showBoard();
 $('btn-board-close').onclick = reopenFinal;
 
 // ---------- boot ----------

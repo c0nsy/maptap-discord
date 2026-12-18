@@ -55,7 +55,12 @@
     <!-- Leaderboard -->
     <div class="sheet hidden" id="board-sheet">
       <div class="sheet-card">
-        <h2>Today's leaderboard</h2>
+        <h2>Leaderboard</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab active" id="tab-daily" role="tab" aria-selected="true">Today</button>
+          <button class="tab" id="tab-weekly" role="tab" aria-selected="false">This week</button>
+        </div>
+        <p class="fine board-note" id="board-note"></p>
         <div class="board" id="board"></div>
         <button class="secondary" id="btn-board-close">Close</button>
       </div>

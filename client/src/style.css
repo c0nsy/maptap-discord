@@ -99,6 +99,11 @@ button.secondary.accent { background: #23402c; color: #b9f5c3; }
 
 .menu-list { display: flex; flex-direction: column; margin-bottom: 12px; }
 
+.tabs { display: flex; gap: 6px; background: var(--panel-2); padding: 4px; border-radius: 12px; }
+.tab { flex: 1; background: none; color: var(--muted); border: 0; padding: 8px; font-size: 14px; font-weight: 700; border-radius: 9px; cursor: pointer; }
+.tab.active { background: var(--accent); color: #fff; }
+.board-note { margin: 8px 0 10px; }
+.board-row .days { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .board { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; text-align: left; }
 .board-row { display: flex; align-items: center; gap: 10px; background: var(--panel-2); padding: 8px 12px; border-radius: 8px; }
 .board-row.me { outline: 2px solid var(--accent); }

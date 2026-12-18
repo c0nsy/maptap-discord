@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
+import { weekOf, lastFullWeek, weeklyStandings } from './weekly.js';
 import {
   ROUNDS, MULTIPLIERS, TIER_LABELS, MAX_TOTAL, ROUND_SECONDS, todayKey, shiftDate, puzzleNumber, dailyPlaces,
   distanceKm, scoreForDistance, medalForScore, quipFor,
@@ -174,6 +175,16 @@ app.get('/api/leaderboard', async (req, res) => {
   res.json({ date: dateKey, number: puzzleNumber(dateKey), maxTotal: MAX_TOTAL, board });
 });
 
+// Per-server leaderboard for the current Monday–Sunday week (UTC): finished daily totals summed.
+app.get('/api/leaderboard/weekly', async (req, res) => {
+  const today = todayKey();
+  const guildId = req.query.guildId || 'solo';
+  const week = weekOf(today);
+  const played = week.days.filter((d) => d <= today);
+  const board = weeklyStandings(await Promise.all(played.map((d) => store.getGuild(d, guildId))));
+  res.json({ start: week.start, end: week.end, daysSoFar: played.length, maxTotal: MAX_TOTAL * 7, board });
+});
+
 app.get('/api/health', (_req, res) => res.json({ ok: true, store: store.kind }));
 
 // ---------- Daily streak reminder (Vercel cron → see vercel.json) ----------
@@ -228,17 +239,6 @@ const envTrimmed = () => Object.fromEntries(Object.entries(process.env).map(([k,
 const WEEKLY_ROLE_NAME = 'MapTap God';
 const WEEKLY_ROLE_COLOR = 0xffd700; // gold
 
-function lastFullWeek(today = todayKey()) {
-  // Monday–Sunday block that ended most recently (yesterday if today is Monday)
-  const [y, m, d] = today.split('-').map(Number);
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
-  const daysSinceSunday = dow === 0 ? 7 : dow;             // today Monday → Sunday was 1 day ago
-  const end = shiftDate(today, daysSinceSunday);
-  const days = [];
-  for (let i = 6; i >= 0; i--) days.push(shiftDate(end, i));
-  return { start: days[0], end, days };
-}
-
 async function discordBot(method, path, body) {
   const r = await fetch(`https://discord.com/api/v10${path}`, {
     method,
@@ -256,19 +256,8 @@ app.get('/api/cron/weekly', async (req, res) => {
   const guild = REMINDER_GUILD_ID;
   if (!req.query.dry) await ensureCommands(req);
 
-  const week = lastFullWeek(typeof req.query.today === 'string' ? req.query.today : undefined);
-  const totals = {};
-  for (const date of week.days) {
-    const day = await store.getGuild(date, guild);
-    for (const [userId, p] of Object.entries(day)) {
-      if (!p.finished) continue;
-      totals[userId] ??= { userId, username: p.username, total: 0, days: 0 };
-      totals[userId].total += p.total;
-      totals[userId].days += 1;
-      totals[userId].username = p.username;
-    }
-  }
-  const ranking = Object.values(totals).sort((a, b) => b.total - a.total || b.days - a.days);
+  const week = lastFullWeek(typeof req.query.today === 'string' ? req.query.today : todayKey());
+  const ranking = weeklyStandings(await Promise.all(week.days.map((date) => store.getGuild(date, guild))));
   const winners = ranking.filter((p) => p.total === ranking[0]?.total); // ties share it
   const prev = (await store.getMeta(guild, 'weekly')) || {};
   if (req.query.dry) return res.json({ ok: true, dryRun: true, week, ranking, winners: winners.map((w) => w.userId), previous: prev });
